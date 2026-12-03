@@ -25,6 +25,79 @@
             flex-direction: column;
         }
 
+        /* Guest Access */
+        .auth-card .auth-divider {
+            display: flex !important;
+            align-items: center;
+            gap: 14px;
+            margin: 22px 0 18px;
+            color: #9299a8;
+            font-size: 12px;
+            line-height: 1;
+        }
+
+        .auth-card .auth-divider::before,
+        .auth-card .auth-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #e1e6ef;
+        }
+
+        .auth-card a.guest-button {
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 13px 16px;
+            background: #f5f7fc;
+            border: 1px solid #e1e6ef;
+            border-radius: 10px;
+            color: #020d32 !important;
+            text-decoration: none !important;
+            transition: all 0.2s ease;
+        }
+
+        .auth-card a.guest-button:hover {
+            background: #eef2fa;
+            border-color: #020d32;
+            color: #020d32 !important;
+        }
+
+        .auth-card .guest-content {
+            display: flex !important;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .auth-card .guest-content strong {
+            display: block;
+            color: #020d32;
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .auth-card .guest-content small {
+            display: block;
+            color: #78839a;
+            font-size: 11px;
+            font-weight: 400;
+        }
+
+        .auth-card .guest-arrow {
+            color: #020d32;
+            font-size: 19px;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+
+        .auth-card a.guest-button:hover .guest-arrow {
+            transform: translateX(4px);
+        }
+
+
         .navbar {
             width: 100%;
             min-height: 80px;

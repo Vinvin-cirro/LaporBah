@@ -1,4 +1,3 @@
-
 @extends('layouts.auth')
 
 @section('title', 'Masuk')
@@ -53,6 +52,20 @@
             Masuk
         </button>
     </form>
+
+    
+    <div class="auth-divider">
+        <span>atau</span>
+    </div>
+
+    <a href="{{ route('index') }}" class="guest-button">
+        <span class="guest-content">
+            <strong>Masuk sebagai Guest</strong>
+            <small>Lanjutkan tanpa membuat akun</small>
+        </span>
+        <span class="guest-arrow">&rarr;</span>
+    </a>
+
 
     <div class="auth-footer">
         Belum memiliki akun?
