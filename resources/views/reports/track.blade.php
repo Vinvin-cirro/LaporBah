@@ -775,7 +775,7 @@
     <div class="d-flex justify-content-end">
 
         <a href="{{ auth()->check()
-            ? route('citizen.dashboard')
+            ? route('index')
             : url('/') }}"
            class="btn btn-darkblue">
 
