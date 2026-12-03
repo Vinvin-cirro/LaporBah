@@ -105,12 +105,12 @@
                     {{-- PROFILE MENU BUTTONS --}}
                     <div class="profile-menu-buttons mt-4">
 
-                        <a href="#" class="profile-menu-btn btn-primary-dark">
+                        <a href="{{ route('citizen.activities') }}" class="profile-menu-btn btn-primary-dark">
                             <span>Aktivitas Saya</span>
                             <i class="bi bi-arrow-right"></i>
                         </a>
 
-                        <a href="#" class="profile-menu-btn btn-outline-dark">
+                        <a href="{{ route('citizen.notifications') }}" class="profile-menu-btn btn-outline-dark">
                             <span>Notifikasi</span>
                             <i class="bi bi-arrow-right"></i>
                         </a>

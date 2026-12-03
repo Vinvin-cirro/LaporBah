@@ -19,7 +19,162 @@
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <link rel="shortcut icon" type="image/png" href="{{ asset('images/favicon.png') }}">
 
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    >
+
+
     <style>
+        /* =========================
+        NOTIFICATION DROPDOWN
+        ========================= */
+
+        .notification-dropdown {
+            position: relative;
+        }
+
+        .notification-button {
+            position: relative;
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 22px;
+            transition: .2s ease;
+        }
+
+        .notification-button:hover,
+        .notification-button:focus {
+            background: rgba(255, 255, 255, .12);
+            color: #ffe45c;
+        }
+
+        .notification-dot {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 11px;
+            height: 11px;
+            background: #ffe45c;
+            border: 2px solid #020d32;
+            border-radius: 50%;
+        }
+
+        .notification-menu {
+            width: 360px;
+            max-width: calc(100vw - 30px);
+            padding: 0;
+            margin-top: 12px !important;
+            border: none;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(2, 13, 50, .18);
+        }
+
+        .notification-header {
+            padding: 16px 18px;
+            border-bottom: 1px solid #edf0f5;
+        }
+
+        .notification-list {
+            max-height: 370px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 17px;
+            color: #172441;
+            text-decoration: none;
+            border-bottom: 1px solid #f0f2f7;
+            transition: background .2s ease;
+        }
+
+        .notification-item:hover {
+            background: #f7f8fc;
+            color: #172441;
+        }
+
+        .notification-item.unread {
+            background: #fffdf2;
+        }
+
+        .notification-icon {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #fff4c2;
+            color: #927000;
+            font-size: 17px;
+        }
+
+        .notification-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .notification-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .notification-message {
+            font-size: 12px;
+            color: #586987;
+            line-height: 1.5;
+            margin-bottom: 5px;
+        }
+
+        .notification-time {
+            font-size: 11px;
+            color: #8994a8;
+        }
+
+        .notification-item-dot {
+            width: 9px;
+            height: 9px;
+            flex-shrink: 0;
+            margin-top: 5px;
+            border-radius: 50%;
+            background: #ffe45c;
+        }
+
+        .notification-footer {
+            display: block;
+            padding: 13px;
+            text-align: center;
+            color: #927000;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+        .notification-footer:hover {
+            background: #fff9df;
+            color: #705500;
+        }
+
+        .notification-empty {
+            padding: 30px 15px;
+            text-align: center;
+            color: #8994a8;
+            font-size: 13px;
+        }
+
         .profile-avatar {
             width: 38px;
             height: 38px;
@@ -253,8 +408,107 @@
                     + Lapor
                 </a>
 
+                
                 @auth
+
+                    {{-- NOTIFICATION DROPDOWN --}}
+                    <div class="dropdown notification-dropdown">
+
+                        <button
+                            class="notification-button"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="outside"
+                            aria-expanded="false"
+                            aria-label="Notifications"
+                        >
+                            <i class="bi bi-bell"></i>
+
+                            @if ($unreadNotificationsCount > 0)
+                                <span class="notification-dot"></span>
+                            @endif
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end notification-menu">
+
+                            {{-- HEADER --}}
+                            <div class="notification-header d-flex justify-content-between align-items-center">
+
+                                <h6 class="fw-bold mb-0">
+                                    Notifications
+                                </h6>
+
+                                @if ($unreadNotificationsCount > 0)
+                                    <small class="text-secondary">
+                                        {{ $unreadNotificationsCount }} unread
+                                    </small>
+                                @endif
+
+                            </div>
+
+                            {{-- NOTIFICATION LIST --}}
+                            <div class="notification-list">
+
+                                @forelse ($notifications as $notification)
+
+                                    <a
+                                        href="{{ data_get($notification->data, 'url') ?: route('citizen.notifications') }}"
+                                        class="notification-item {{ $notification->read_at === null ? 'unread' : '' }}"
+                                    >
+
+                                        <div class="notification-icon">
+                                            <i class="bi bi-bell"></i>
+                                        </div>
+
+                                        <div class="notification-content">
+
+                                            <div class="notification-title">
+                                                {{ data_get($notification->data, 'title', 'Pembaruan notifikasi') }}
+                                            </div>
+
+                                            <p class="notification-message">
+                                                {{ data_get($notification->data, 'message', 'Ada pembaruan terbaru untuk kamu.') }}
+                                            </p>
+
+                                            <div class="notification-time">
+                                                {{ $notification->created_at->diffForHumans() }}
+                                            </div>
+
+                                        </div>
+
+                                        @if ($notification->read_at === null)
+                                            <span class="notification-item-dot"></span>
+                                        @endif
+
+                                    </a>
+
+                                @empty
+
+                                    <div class="notification-empty">
+                                        <i class="bi bi-bell-slash fs-3 d-block mb-2"></i>
+                                        Belum ada notifikasi.
+                                    </div>
+
+                                @endforelse
+
+                            </div>
+
+                            {{-- FOOTER --}}
+                            <a
+                                href="{{ route('citizen.notifications') }}"
+                                class="notification-footer"
+                            >
+                                See all notifications
+                                <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+
+                        </div>
+                    </div>
+
+
+                    {{-- PROFILE DROPDOWN --}}
                     <div class="dropdown">
+
                         <button
                             class="btn d-flex align-items-center gap-2 text-white border-0 dropdown-toggle profile-dropdown"
                             type="button"
@@ -273,6 +527,7 @@
                         </button>
 
                         <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+
                             <li>
                                 <a class="dropdown-item" href="{{ route('citizen.profile') }}">
                                     <i class="bi bi-person me-2"></i>
@@ -281,7 +536,7 @@
                             </li>
 
                             <li>
-                                <a class="dropdown-item" href="#">
+                                <a class="dropdown-item" href="{{ route('citizen.activities') }}">
                                     <i class="bi bi-clock-history me-2"></i>
                                     Aktivitas Saya
                                 </a>
@@ -299,20 +554,25 @@
                             <li>
                                 <form action="{{ route('logout') }}" method="POST">
                                     @csrf
+
                                     <button type="submit" class="dropdown-item text-danger">
                                         <i class="bi bi-box-arrow-right me-2"></i>
                                         Keluar
                                     </button>
                                 </form>
                             </li>
+
                         </ul>
                     </div>
 
                 @else
+
                     <a href="{{ route('login') }}" class="btn btn-md text-darkblue btn-kuning">
                         Login
                     </a>
+
                 @endauth
+
 
             </div>
         </div>

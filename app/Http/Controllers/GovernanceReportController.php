@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use App\Notifications\ReportStatusNotification;
 
 class GovernanceReportController extends Controller
 {
@@ -312,6 +313,25 @@ class GovernanceReportController extends Controller
                 'new_status' => $newStatus,
             ];
         });
+
+        // Kirim notifikasi kepada citizen jika status berubah
+        // atau Governance meminta informasi tambahan.
+        if (
+            $report->user_id &&
+            (
+                $result['old_status'] !== $result['new_status'] ||
+                $action === 'request_info'
+            )
+        ) {
+            $report->user?->notify(
+                new ReportStatusNotification(
+                    report: $report->fresh(),
+                    oldStatus: $result['old_status'],
+                    newStatus: $result['new_status'],
+                    action: $action
+                )
+            );
+        }
 
         $message = match ($action) {
             'verify' => 'Laporan berhasil diverifikasi.',

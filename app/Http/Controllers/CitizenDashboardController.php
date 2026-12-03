@@ -48,14 +48,29 @@ class CitizenDashboardController extends Controller
             ->latest()
             ->get();
 
-        // My Reports - hanya untuk user yang sudah login
+        // My Reports
         $myReports = null;
 
+        // Notifications
+        $notifications = collect();
+        $unreadNotificationsCount = 0;
+
         if ($request->user()) {
+            $user = $request->user();
+
             $myReports = Report::query()
-                ->where('user_id', $request->user()->id)
+                ->where('user_id', $user->id)
                 ->latest()
                 ->paginate(5);
+
+            $notifications = $user->notifications()
+                ->latest()
+                ->take(5)
+                ->get();
+
+            $unreadNotificationsCount = $user
+                ->unreadNotifications()
+                ->count();
         }
 
         return view('index', [
@@ -63,6 +78,8 @@ class CitizenDashboardController extends Controller
             'updates' => $updates,
             'mapReports' => $mapReports,
             'myReports' => $myReports,
+            'notifications' => $notifications,
+            'unreadNotificationsCount' => $unreadNotificationsCount,
         ]);
     }
 }

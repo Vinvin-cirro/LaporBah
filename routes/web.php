@@ -16,6 +16,8 @@ use App\Http\Controllers\OfficerReportController;
 use App\Http\Controllers\ReportAssignmentController;
 use App\Http\Controllers\GovernanceTeamController;
 use App\Http\Controllers\CitizenProfileController;
+use App\Http\Controllers\CitizenActivityController;
+use App\Http\Controllers\Citizen\NotificationController;
 
 
 // ==================================================
@@ -211,4 +213,29 @@ Route::middleware(['auth', 'role:citizen'])
             'update'
         ])->name('profile.update');
 
+        Route::get('/activities', [CitizenActivityController::class, 'index'])
+            ->name('activities');
+        // Notifications
+        // Route::get('/notifications', [NotificationController::class, 'index'])
+        //     ->name('notifications');
+
+        // Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
+        //     ->name('notifications.read');
+
+        // Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])
+        //     ->name('notifications.read-all');
+        Route::get('/notifications', [
+            NotificationController::class,
+            'index'
+        ])->name('notifications');
+
+        Route::patch('/notifications/{notification}/read', [
+            NotificationController::class,
+            'markAsRead'
+        ])->name('notifications.read');
+
+        Route::patch('/notifications/read-all', [
+            NotificationController::class,
+            'markAllAsRead'
+        ])->name('notifications.read-all');
     });
