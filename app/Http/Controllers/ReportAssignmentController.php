@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Report;
 use App\Models\User;
 use App\Models\Team;
+use App\Models\ReportUpdate;
+use App\Notifications\ReportStatusNotification;
 use App\Services\ReportAssignmentService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -121,6 +123,7 @@ class ReportAssignmentController extends Controller
         ]);
 
         $assignmentType = $validated['assignment_type'];
+        $oldStatus = $report->status;
 
         $isInspectionCategory = in_array(
             $report->category,
@@ -190,6 +193,37 @@ class ReportAssignmentController extends Controller
                 dueAt: $validated['due_at'],
                 assignmentType: 'handling'
             );
+
+            if ($report->status === 'verified') {
+                $report->update(['status' => 'investigating']);
+            }
+        }
+
+        // Catat dan beri tahu Citizen ketika penugasan memindahkan status laporan.
+        $report->refresh();
+
+        if ($oldStatus !== $report->status) {
+            $statusNote = $assignmentType === 'inspection'
+                ? 'Laporan mulai diperiksa oleh petugas.'
+                : 'Laporan telah diteruskan kepada tim penanganan.';
+
+            ReportUpdate::create([
+                'report_id' => $report->id,
+                'updated_by' => $request->user()->id,
+                'old_status' => $oldStatus,
+                'new_status' => $report->status,
+                'action' => 'status_change',
+                'note' => $statusNote,
+            ]);
+
+            if ($report->user_id) {
+                $report->user?->notify(new ReportStatusNotification(
+                    report: $report,
+                    oldStatus: $oldStatus,
+                    newStatus: $report->status,
+                    action: 'status_change'
+                ));
+            }
         }
 
         return redirect()

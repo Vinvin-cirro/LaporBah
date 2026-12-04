@@ -369,7 +369,7 @@
                             ->timezone('Asia/Jakarta')
                             ->format('j M, H.i') . ' WIB';
 
-                        $destination = $data['url'] ?? '#';
+                        $destination = route('citizen.notifications.open', $notification->id);
                     @endphp
 
                     <a

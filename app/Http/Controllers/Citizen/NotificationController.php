@@ -43,6 +43,28 @@ class NotificationController extends Controller
         ));
     }
 
+    public function open(Request $request, string $notification)
+    {
+        $item = $request->user()
+            ->notifications()
+            ->whereKey($notification)
+            ->firstOrFail();
+
+        $item->markAsRead();
+
+        $trackingCode = data_get($item->data, 'tracking_code');
+        if ($trackingCode) {
+            return redirect()->route('reports.track', $trackingCode);
+        }
+
+        $destination = data_get($item->data, 'url');
+        if (is_string($destination) && str_starts_with($destination, url('/'))) {
+            return redirect()->away($destination);
+        }
+
+        return redirect()->route('citizen.notifications');
+    }
+
     public function markAsRead(Request $request, string $notification)
     {
         $item = $request->user()

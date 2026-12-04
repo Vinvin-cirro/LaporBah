@@ -57,6 +57,25 @@ class ReportStatusNotification extends Notification
         } elseif ($this->action === 'mark_duplicate') {
             $title = 'Laporan ditandai sebagai duplikat';
             $message = 'Laporan kamu ditandai sebagai laporan duplikat.';
+        } elseif ($this->action === 'officer_progress') {
+            $title = 'Ada pembaruan progres laporan';
+            $message = 'Petugas menambahkan catatan perkembangan pada laporan kamu.';
+        } elseif ($this->action === 'officer_document') {
+            $title = 'Dokumentasi laporan diperbarui';
+            $message = 'Petugas mengunggah dokumentasi baru untuk laporan kamu.';
+        } elseif ($this->action === 'officer_patrol') {
+            $title = 'Laporan patroli diperbarui';
+            $message = 'Petugas menambahkan hasil kegiatan patroli pada laporan kamu.';
+        } elseif ($this->action === 'officer_completion_requested') {
+            $title = $this->newStatus === 'awaiting_approval'
+                ? 'Hasil pemeriksaan menunggu persetujuan'
+                : 'Petugas mengirim hasil penanganan';
+            $message = $this->newStatus === 'awaiting_approval'
+                ? 'Petugas telah mengirim hasil pemeriksaan. Governance sedang meninjau hasilnya.'
+                : 'Petugas telah mengirim hasil pekerjaan kepada Governance untuk ditinjau.';
+        } elseif ($this->action === 'reinspect') {
+            $title = 'Pemeriksaan ulang diperlukan';
+            $message = 'Governance meminta petugas melakukan pemeriksaan ulang pada laporan kamu.';
         } else {
             $notification = $messages[$this->newStatus] ?? [
                 'title' => 'Pembaruan laporan',

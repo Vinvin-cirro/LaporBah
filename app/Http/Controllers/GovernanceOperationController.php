@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\ReportAssignment;
 use App\Models\Team;
 use App\Models\OfficerTaskUpdate;
+use App\Models\ReportUpdate;
+use App\Notifications\ReportStatusNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
@@ -14,16 +16,54 @@ class GovernanceOperationController extends Controller
     {
         abort_unless($assignment->assignment_type !== 'inspection', 422, 'Tugas inspeksi harus ditinjau melalui keputusan verifikasi laporan.');
         abort_unless($assignment->status === 'awaiting_confirmation' && $assignment->ended_at === null, 422, 'Penugasan belum menunggu konfirmasi.');
-        DB::transaction(function () use ($assignment, $request) {
-            $assignment->update(['status' => 'completed', 'completed_at' => now()]);
+
+        $report = $assignment->report;
+        abort_unless($report, 404, 'Laporan tidak ditemukan.');
+        $oldStatus = $report->status;
+        $newStatus = $oldStatus === 'investigating' ? 'resolved' : $oldStatus;
+
+        DB::transaction(function () use ($assignment, $request, $report, $oldStatus, $newStatus) {
+            $lockedAssignment = ReportAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            $lockedAssignment->update([
+                'status' => 'completed',
+                'completed_at' => now(),
+                'ended_at' => now(),
+            ]);
+
             OfficerTaskUpdate::create([
-                'report_assignment_id' => $assignment->id,
+                'report_assignment_id' => $lockedAssignment->id,
                 'user_id' => $request->user()->id,
                 'event' => 'supervisor_verified',
-                'note' => 'Supervisor memverifikasi penyelesaian tugas.',
+                'note' => 'Governance memverifikasi hasil pekerjaan petugas.',
             ]);
+
+            if ($newStatus !== $oldStatus) {
+                $lockedReport = $report->newQuery()->lockForUpdate()->findOrFail($report->id);
+                $lockedReport->update(['status' => $newStatus]);
+
+                ReportUpdate::create([
+                    'report_id' => $lockedReport->id,
+                    'updated_by' => $request->user()->id,
+                    'old_status' => $oldStatus,
+                    'new_status' => $newStatus,
+                    'action' => 'status_change',
+                    'note' => 'Hasil penanganan petugas telah diverifikasi oleh Governance.',
+                ]);
+            }
         });
-        return back()->with('success', 'Penyelesaian tugas berhasil diverifikasi. Status laporan masyarakat tidak diubah.');
+
+        if ($report->user_id && $newStatus !== $oldStatus) {
+            $report->user?->notify(new ReportStatusNotification(
+                report: $report->fresh(),
+                oldStatus: $oldStatus,
+                newStatus: $newStatus,
+                action: 'status_change'
+            ));
+        }
+
+        return back()->with('success', $newStatus === 'resolved'
+            ? 'Hasil pekerjaan berhasil diverifikasi. Laporan masyarakat telah diselesaikan.'
+            : 'Penyelesaian tugas berhasil diverifikasi.');
     }
 
     public function reviewInspection(Request $request, ReportAssignment $assignment)
@@ -35,47 +75,73 @@ class GovernanceOperationController extends Controller
 
         abort_unless($assignment->assignment_type === 'inspection', 422, 'Penugasan ini bukan inspeksi laporan.');
         abort_unless($assignment->ended_at === null && $assignment->status === 'awaiting_confirmation', 422, 'Hasil inspeksi belum siap ditinjau.');
-        abort_unless($assignment->report && $assignment->report->status === 'pending', 422, 'Laporan tidak lagi menunggu verifikasi.');
 
-        DB::transaction(function () use ($assignment, $request, $data) {
-            $assignment->loadMissing('report');
-            if ($data['decision'] === 'verify') {
-                $assignment->report->update(['status' => 'verified']);
-                $assignment->update(['status' => 'completed', 'completed_at' => now(), 'ended_at' => now()]);
-                $assignment->report->updates()->create([
-                    'updated_by' => $request->user()->id,
-                    'old_status' => 'pending',
-                    'new_status' => 'verified',
-                    'action' => 'verify_after_inspection',
-                    'note' => $data['review_note'],
+        $report = $assignment->report;
+        abort_unless($report && $report->status === 'awaiting_approval', 422, 'Laporan tidak sedang menunggu persetujuan hasil inspeksi.');
+
+        $oldStatus = $report->status;
+        $newStatus = match ($data['decision']) {
+            'verify' => 'verified',
+            'reject' => 'rejected',
+            'reinspect' => 'verifying',
+        };
+
+        $message = DB::transaction(function () use ($assignment, $request, $data, $report, $oldStatus, $newStatus) {
+            $lockedAssignment = ReportAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            $lockedReport = $report->newQuery()->lockForUpdate()->findOrFail($report->id);
+
+            if ($data['decision'] === 'reinspect') {
+                $lockedAssignment->update([
+                    'status' => 'in_progress',
+                    'completion_requested_at' => null,
                 ]);
-                $event = 'inspection_verified';
-                $message = 'Hasil inspeksi disetujui dan laporan berhasil diverifikasi.';
-            } elseif ($data['decision'] === 'reject') {
-                $assignment->report->update(['status' => 'rejected']);
-                $assignment->update(['status' => 'completed', 'completed_at' => now(), 'ended_at' => now()]);
-                $assignment->report->updates()->create([
-                    'updated_by' => $request->user()->id,
-                    'old_status' => 'pending',
-                    'new_status' => 'rejected',
-                    'action' => 'reject_after_inspection',
-                    'note' => $data['review_note'],
-                ]);
-                $event = 'inspection_rejected';
-                $message = 'Laporan ditolak berdasarkan hasil inspeksi.';
-            } else {
-                $assignment->update(['status' => 'in_progress', 'completion_requested_at' => null]);
                 $event = 'inspection_recheck_requested';
                 $message = 'Pemeriksaan ulang diminta. Tugas dikembalikan kepada Officer.';
+            } else {
+                $lockedAssignment->update([
+                    'status' => 'completed',
+                    'completed_at' => now(),
+                    'ended_at' => now(),
+                ]);
+                $event = $data['decision'] === 'verify' ? 'inspection_verified' : 'inspection_rejected';
+                $message = $data['decision'] === 'verify'
+                    ? 'Hasil inspeksi disetujui dan laporan berhasil diverifikasi.'
+                    : 'Laporan ditolak berdasarkan hasil inspeksi.';
             }
 
+            $lockedReport->update(['status' => $newStatus]);
+
+            ReportUpdate::create([
+                'report_id' => $lockedReport->id,
+                'updated_by' => $request->user()->id,
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+                'action' => match ($data['decision']) {
+                    'verify' => 'verify_after_inspection',
+                    'reject' => 'reject_after_inspection',
+                    'reinspect' => 'reinspect',
+                },
+                'note' => $data['review_note'],
+            ]);
+
             OfficerTaskUpdate::create([
-                'report_assignment_id' => $assignment->id,
+                'report_assignment_id' => $lockedAssignment->id,
                 'user_id' => $request->user()->id,
                 'event' => $event,
                 'note' => $data['review_note'],
             ]);
+
+            return $message;
         });
+
+        if ($report->user_id) {
+            $report->user?->notify(new ReportStatusNotification(
+                report: $report->fresh(),
+                oldStatus: $oldStatus,
+                newStatus: $newStatus,
+                action: $data['decision'] === 'reinspect' ? 'reinspect' : $data['decision']
+            ));
+        }
 
         return redirect()->route('governance.reports.show', $assignment->report_id)->with('success', $message);
     }

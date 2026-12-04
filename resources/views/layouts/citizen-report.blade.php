@@ -699,7 +699,7 @@
                                     @forelse ($notifications as $notification)
 
                                         <a
-                                            href="{{ data_get($notification->data, 'url') ?: route('citizen.notifications') }}"
+                                            href="{{ route('citizen.notifications.open', $notification->id) }}"
                                             class="notification-item {{ $notification->read_at === null ? 'unread' : '' }}"
                                         >
 

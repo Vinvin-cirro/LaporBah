@@ -229,6 +229,11 @@ Route::middleware(['auth', 'role:citizen'])
             'index'
         ])->name('notifications');
 
+        Route::get('/notifications/{notification}/open', [
+            NotificationController::class,
+            'open'
+        ])->name('notifications.open');
+
         Route::patch('/notifications/{notification}/read', [
             NotificationController::class,
             'markAsRead'

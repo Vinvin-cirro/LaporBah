@@ -25,6 +25,8 @@ class ReportTrackingController extends Controller
             ])
             ->with([
                 'images',
+                'assignments.updates.user',
+                'assignments.documents',
                 'updates' => function ($query) {
                     $query->select([
                         'id',

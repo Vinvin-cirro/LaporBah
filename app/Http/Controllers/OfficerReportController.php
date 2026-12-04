@@ -7,6 +7,8 @@ use App\Models\ReportAssignment;
 use App\Models\OfficerTaskUpdate;
 use App\Models\OfficerTaskDocument;
 use App\Models\OfficerPatrolLog;
+use App\Models\ReportUpdate;
+use App\Notifications\ReportStatusNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -57,6 +59,22 @@ class OfficerReportController extends Controller
             'user_id' => $request->user()->id,
             'event' => $event, 'note' => $note, 'metadata' => $metadata ?: null,
         ]);
+    }
+
+    private function notifyCitizen(Report $report, string $action, ?string $oldStatus = null, ?string $newStatus = null): void
+    {
+        if (!$report->user_id) {
+            return;
+        }
+
+        $currentStatus = $report->fresh()->status;
+
+        $report->user?->notify(new ReportStatusNotification(
+            report: $report->fresh(),
+            oldStatus: $oldStatus ?? $currentStatus,
+            newStatus: $newStatus ?? $currentStatus,
+            action: $action
+        ));
     }
 
     public function dashboard(Request $request)
@@ -149,6 +167,7 @@ class OfficerReportController extends Controller
         abort_unless(in_array($assignment->status,['accepted','in_progress'],true),422);
         if ($assignment->status === 'accepted') $assignment->update(['status'=>'in_progress','started_at'=>now()]);
         $this->log($assignment,$request,'progress',$note);
+        $this->notifyCitizen($report, 'officer_progress');
         return back()->with('success','Catatan progres berhasil disimpan.');
     }
 
@@ -169,6 +188,7 @@ class OfficerReportController extends Controller
             }
             $this->log($assignment,$request,'document_uploaded','Dokumentasi '.$data['kind'].' diunggah.');
         });
+        $this->notifyCitizen($report, 'officer_document');
         return back()->with('success','Dokumentasi berhasil diunggah.');
     }
 
@@ -194,6 +214,7 @@ class OfficerReportController extends Controller
             foreach ($request->file('photos') as $photo) $log->images()->create(['file_path'=>$photo->store('officer/patrols/'.$assignment->id,'public')]);
             $this->log($assignment,$request,'patrol_logged','Laporan patroli '.$data['patrol_date'].' disimpan.',['patrol_log_id'=>$log->id]);
         });
+        $this->notifyCitizen($report, 'officer_patrol');
         return back()->with('success','Laporan patroli harian berhasil disimpan.');
     }
 
@@ -230,7 +251,9 @@ class OfficerReportController extends Controller
         } elseif ($assignment->assignment_type !== 'inspection' && $report->category !== 'begal_curas' && !$kinds) {
             throw ValidationException::withMessages(['completion_note'=>'Unggah dokumentasi lapangan sebelum mengajukan penyelesaian.']);
         }
-        DB::transaction(function () use ($assignment, $request, $data, $report) {
+        $oldReportStatus = $report->status;
+
+        DB::transaction(function () use ($assignment, $request, $data, $report, $oldReportStatus) {
             $assignment->update([
                 'status' => 'awaiting_confirmation',
                 'completion_requested_at' => now(),
@@ -239,6 +262,15 @@ class OfficerReportController extends Controller
             if ($assignment->assignment_type === 'inspection') {
                 $report->update([
                     'status' => 'awaiting_approval',
+                ]);
+
+                ReportUpdate::create([
+                    'report_id' => $report->id,
+                    'updated_by' => $request->user()->id,
+                    'old_status' => $oldReportStatus,
+                    'new_status' => 'awaiting_approval',
+                    'action' => 'inspection_submitted',
+                    'note' => $data['completion_note'],
                 ]);
             }
 
@@ -249,7 +281,15 @@ class OfficerReportController extends Controller
                 $data['completion_note']
             );
         });
-        return back()->with('success','Konfirmasi penyelesaian dikirim kepada supervisor. Status laporan masyarakat tidak diubah.');
+
+        $this->notifyCitizen(
+            $report,
+            'officer_completion_requested',
+            $oldReportStatus,
+            $assignment->assignment_type === 'inspection' ? 'awaiting_approval' : $oldReportStatus
+        );
+
+        return back()->with('success','Konfirmasi penyelesaian dikirim kepada supervisor untuk ditinjau.');
     }
     public function history(Request $request, Report $report)
     {

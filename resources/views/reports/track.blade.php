@@ -1,3 +1,4 @@
+
 @extends('layouts.citizen-report')
 
 @section('title', 'Detail Pelacakan Laporan')
@@ -26,10 +27,79 @@
     $currentStatus = $report->status;
     $statusLabel = $statusLabels[$currentStatus] ?? ucfirst($currentStatus);
     $statusColor = $statusColors[$currentStatus] ?? 'secondary';
+
+    /*
+    |--------------------------------------------------------------------------
+    | AKTIVITAS PETUGAS YANG BOLEH DILIHAT CITIZEN
+    |--------------------------------------------------------------------------
+    */
+
+    $visibleTaskEvents = [
+        'assigned' => 'Petugas Ditugaskan',
+        'inspection_assigned' => 'Petugas Pemeriksa Ditugaskan',
+        'completion_requested' => 'Petugas Mengirim Hasil Pekerjaan',
+        'supervisor_verified' => 'Hasil Penanganan Dikonfirmasi',
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | RIWAYAT PERUBAHAN STATUS
+    |--------------------------------------------------------------------------
+    */
+
+    $statusHistory = $report->updates->map(function ($update) use ($statusLabels) {
+        return [
+            'type' => 'status',
+            'title' => $statusLabels[$update->new_status]
+                ?? ucfirst(str_replace('_', ' ', $update->new_status)),
+            'description' => $update->note ?? null,
+            'created_at' => $update->created_at,
+        ];
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | RIWAYAT AKTIVITAS PETUGAS
+    |--------------------------------------------------------------------------
+    */
+
+    $taskHistory = $report->assignments
+        ->flatMap(fn ($assignment) => $assignment->updates)
+        ->filter(fn ($update) => isset($visibleTaskEvents[$update->event]))
+        ->map(function ($update) use ($visibleTaskEvents) {
+            $description = $update->note;
+
+            if ($update->event === 'completion_requested' && !$description) {
+                $description = 'Petugas telah mengirim hasil pekerjaan untuk ditinjau.';
+            }
+
+            if ($update->event === 'supervisor_verified' && !$description) {
+                $description = 'Hasil pekerjaan telah dikonfirmasi oleh Governance.';
+            }
+
+            return [
+                'type' => 'task',
+                'title' => $visibleTaskEvents[$update->event],
+                'description' => $description,
+                'created_at' => $update->created_at,
+            ];
+        });
+
+    /*
+    |--------------------------------------------------------------------------
+    | GABUNGKAN TIMELINE
+    |--------------------------------------------------------------------------
+    */
+
+    $timeline = $statusHistory
+        ->concat($taskHistory)
+        ->sortBy('created_at')
+        ->values();
 @endphp
 
 
 @push('styles')
+
 <link rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
@@ -169,14 +239,6 @@
 
     /* STATUS */
 
-    .status-badge {
-        display: inline-block;
-        padding: 8px 13px;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 600;
-    }
-
     .status-current {
         background: #f1f4f9;
         border-radius: 12px;
@@ -252,7 +314,16 @@
         color: #586987;
         font-size: 13px;
         margin-top: 6px;
+        margin-bottom: 0;
         line-height: 1.5;
+        white-space: pre-line;
+    }
+
+    .timeline-type {
+        display: inline-block;
+        margin-top: 7px;
+        color: #8793a8;
+        font-size: 11px;
     }
 
     /* MAP */
@@ -308,6 +379,12 @@
 
     /* RESPONSIVE */
 
+    @media (max-width: 991px) {
+        .tracking-container {
+            max-width: 100%;
+        }
+    }
+
     @media (max-width: 767px) {
         .tracking-container {
             padding-top: 22px;
@@ -330,6 +407,7 @@
         }
     }
 </style>
+
 @endpush
 
 
@@ -350,11 +428,11 @@
     </div>
 
 
-    {{-- BARIS PERTAMA --}}
+    {{-- BARIS UTAMA --}}
 
     <div class="row g-4 mb-4">
 
-        {{-- INFORMASI LAPORAN --}}
+        {{-- KOLOM KIRI: INFORMASI LAPORAN --}}
 
         <div class="col-lg-7">
 
@@ -366,7 +444,6 @@
                         Informasi Laporan
                     </h5>
 
-
                     {{-- TRACKING CODE --}}
 
                     <div class="tracking-code-box mb-4">
@@ -377,8 +454,7 @@
 
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
 
-                            <div class="tracking-code-value"
-                                 id="trackingCode">
+                            <div class="tracking-code-value" id="trackingCode">
                                 {{ $report->tracking_code }}
                             </div>
 
@@ -494,7 +570,6 @@
 
                     </div>
 
-
                 </div>
 
             </div>
@@ -502,7 +577,7 @@
         </div>
 
 
-        {{-- STATUS DAN RIWAYAT --}}
+        {{-- KOLOM KANAN: STATUS DAN RIWAYAT --}}
 
         <div class="col-lg-5">
 
@@ -571,46 +646,36 @@
                         </div>
 
 
-                        {{-- RIWAYAT UPDATE --}}
+                        {{-- RIWAYAT STATUS DAN AKTIVITAS PENTING --}}
 
-                        @forelse ($report->updates as $update)
+                        @forelse ($timeline as $item)
 
                             <div class="timeline-item">
 
                                 <span class="timeline-dot"></span>
 
                                 <h6 class="timeline-title">
-
-                                    {{ $statusLabels[$update->new_status]
-                                        ?? ucfirst(str_replace('_', ' ', $update->new_status)) }}
-
+                                    {{ $item['title'] }}
                                 </h6>
 
                                 <p class="timeline-date">
-                                    {{ $update->created_at->format('d M Y, H:i') }}
+                                    {{ $item['created_at']->format('d M Y, H:i') }}
                                 </p>
 
-                                @if ($update->description ?? false)
-
-                                    <p class="timeline-description">
-                                        {{ $update->description }}
-                                    </p>
-
-                                @endif
+                                
 
                             </div>
 
                         @empty
 
                             <p class="text-secondary small mb-0">
-                                Belum ada perubahan status.
+                                Belum ada perkembangan lebih lanjut.
                                 Laporan sedang menunggu proses selanjutnya.
                             </p>
 
                         @endforelse
 
                     </div>
-
 
                 </div>
 
@@ -621,13 +686,12 @@
     </div>
 
 
-
-    {{-- BARIS KEDUA --}}
+    {{-- BARIS KEDUA: LOKASI DAN FOTO --}}
 
     <div class="row g-4 mb-4">
 
 
-        {{-- LOKASI --}}
+        {{-- LOKASI KEJADIAN --}}
 
         <div class="col-lg-7">
 
@@ -774,9 +838,7 @@
 
     <div class="d-flex justify-content-end">
 
-        <a href="{{ auth()->check()
-            ? route('index')
-            : url('/') }}"
+        <a href="{{ route('index') }}"
            class="btn btn-darkblue">
 
             ← Kembali ke Beranda
@@ -785,23 +847,18 @@
 
     </div>
 
-
 </div>
 
 @endsection
-
 
 
 @push('scripts')
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-
 <script>
 
-    // =====================================================
     // COPY TRACKING CODE
-    // =====================================================
 
     function copyTrackingCode() {
 
@@ -814,23 +871,17 @@
         navigator.clipboard.writeText(code)
 
             .then(() => {
-
                 alert('Tracking Code berhasil disalin.');
-
             })
 
             .catch(() => {
-
                 alert('Gagal menyalin kode. Silakan salin manual.');
-
             });
 
     }
 
 
-    // =====================================================
     // LEAFLET MAP
-    // =====================================================
 
     @if ($report->latitude !== null && $report->longitude !== null)
 

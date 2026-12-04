@@ -1540,6 +1540,296 @@
 
         </div>
     </div>
+    
+    {{-- LOG PROGRES DAN PENGUMPULAN DATA OFFICER --}}
+    <div class="card border-0 shadow-sm rounded-4 mt-3 officer-log-card">
+        <div class="card-body p-4">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+                <div>
+                    <h5 class="fw-bold mb-1">Log progres & pengumpulan data petugas</h5>
+                    <p class="text-secondary small mb-0">
+                        Catatan aktivitas, dokumentasi lapangan, dan laporan patroli dari setiap penugasan.
+                    </p>
+                </div>
+
+                <span class="badge rounded-pill bg-light text-dark border px-3 py-2">
+                    <i class="bi bi-journal-text me-1"></i>
+                    {{ $report->assignments->count() }} Penugasan
+                </span>
+            </div>
+
+            @forelse ($report->assignments->sortByDesc('assigned_at') as $taskAssignment)
+
+                @php
+                    $eventLabels = [
+                        'assigned' => 'Petugas ditugaskan',
+                        'inspection_assigned' => 'Inspeksi ditugaskan',
+                        'accepted' => 'Tugas diterima',
+                        'started' => 'Pekerjaan dimulai',
+                        'progress' => 'Progres diperbarui',
+                        'document_uploaded' => 'Dokumentasi diunggah',
+                        'patrol_logged' => 'Laporan patroli',
+                        'completion_requested' => 'Pengajuan penyelesaian',
+                        'supervisor_verified' => 'Pekerjaan dikonfirmasi',
+                    ];
+
+                    $eventColors = [
+                        'assigned' => 'primary',
+                        'inspection_assigned' => 'primary',
+                        'accepted' => 'info',
+                        'started' => 'info',
+                        'progress' => 'warning',
+                        'document_uploaded' => 'secondary',
+                        'patrol_logged' => 'success',
+                        'completion_requested' => 'warning',
+                        'supervisor_verified' => 'success',
+                    ];
+                @endphp
+
+                <div class="officer-assignment-box mb-4">
+
+                    {{-- HEADER PENUGASAN --}}
+                    <div class="officer-assignment-header">
+                        <div>
+                            <div class="fw-bold mb-1">
+                                {{ $taskAssignment->assignment_type === 'inspection'
+                                    ? 'Inspeksi pra-verifikasi'
+                                    : ($taskAssignment->team?->name ?? $taskAssignment->team_name ?? 'Penugasan penanganan') }}
+                            </div>
+
+                            <div class="small text-secondary">
+                                <i class="bi bi-people me-1"></i>
+                                {{ $taskAssignment->team?->members?->pluck('name')->join(', ') ?: ($taskAssignment->officer?->name ?? 'Petugas tidak tersedia') }}
+                            </div>
+
+                            <div class="small text-secondary mt-1">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                Ditugaskan:
+                                {{ $taskAssignment->assigned_at?->translatedFormat('d M Y, H.i') ?? '-' }}
+                            </div>
+                        </div>
+
+                        <span class="badge rounded-pill {{ $taskAssignment->ended_at ? 'bg-success-subtle text-success' : 'bg-primary-subtle text-primary' }} px-3 py-2">
+                            {{ $taskAssignment->ended_at ? 'Penugasan berakhir' : 'Penugasan aktif' }}
+                        </span>
+                    </div>
+
+                    <div class="p-3 p-md-4">
+
+                        {{-- RIWAYAT AKTIVITAS --}}
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                            <h6 class="fw-bold mb-0">
+                                <i class="bi bi-clock-history me-2"></i>
+                                Riwayat aktivitas
+                            </h6>
+
+                            <span class="small text-secondary">
+                                {{ $taskAssignment->updates->count() }} aktivitas
+                            </span>
+                        </div>
+
+                        @if ($taskAssignment->updates->isNotEmpty())
+
+                            <div class="table-responsive officer-table-wrapper mb-4">
+                                <table class="table officer-table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th style="min-width:145px">Waktu</th>
+                                            <th style="min-width:170px">Petugas / Pengguna</th>
+                                            <th style="min-width:180px">Aktivitas</th>
+                                            <th style="min-width:220px">Catatan</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        @foreach ($taskAssignment->updates->sortBy('created_at') as $taskUpdate)
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-semibold small">
+                                                        {{ $taskUpdate->created_at?->format('d M Y') ?? '-' }}
+                                                    </div>
+                                                    <div class="small text-secondary">
+                                                        {{ $taskUpdate->created_at?->format('H:i') ?? '-' }} WIB
+                                                    </div>
+                                                </td>
+
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <div class="officer-user-avatar">
+                                                            <i class="bi bi-person"></i>
+                                                        </div>
+                                                        <span class="small fw-medium">
+                                                            {{ $taskUpdate->user?->name ?? 'Sistem' }}
+                                                        </span>
+                                                    </div>
+                                                </td>
+
+                                                <td>
+                                                    <span class="badge rounded-pill bg-{{ $eventColors[$taskUpdate->event] ?? 'secondary' }}-subtle text-{{ $eventColors[$taskUpdate->event] ?? 'secondary' }} px-3 py-2">
+                                                        {{ $eventLabels[$taskUpdate->event] ?? ucfirst(str_replace('_', ' ', $taskUpdate->event)) }}
+                                                    </span>
+                                                </td>
+
+                                                <td class="small text-secondary" style="white-space:pre-line">
+                                                    {{ $taskUpdate->note ?: 'Tidak ada catatan' }}
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        @else
+                            <div class="officer-empty-state mb-4">
+                                <i class="bi bi-inbox"></i>
+                                <span>Belum ada aktivitas dari petugas.</span>
+                            </div>
+                        @endif
+
+                        {{-- DOKUMENTASI LAPANGAN --}}
+                        @if ($taskAssignment->documents->isNotEmpty())
+
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <h6 class="fw-bold mb-0">
+                                    <i class="bi bi-images me-2"></i>
+                                    Dokumentasi lapangan
+                                </h6>
+                                <span class="small text-secondary">
+                                    ({{ $taskAssignment->documents->count() }} foto)
+                                </span>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                @foreach ($taskAssignment->documents as $taskDocument)
+                                    <div class="col-6 col-md-4 col-xl-3">
+                                        <a href="{{ Storage::disk('public')->url($taskDocument->file_path) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="officer-document-link">
+
+                                            <img src="{{ Storage::disk('public')->url($taskDocument->file_path) }}"
+                                                alt="Dokumentasi petugas"
+                                                class="officer-document-image">
+
+                                            <div class="officer-document-info">
+                                                <div class="fw-semibold small">
+                                                    {{ ucfirst($taskDocument->kind) }}
+                                                </div>
+                                                <div class="text-secondary small">
+                                                    {{ $taskDocument->created_at?->format('d M Y, H:i') }}
+                                                </div>
+                                                @if ($taskDocument->caption)
+                                                    <div class="small text-secondary mt-1">
+                                                        {{ $taskDocument->caption }}
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </a>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                        @endif
+
+                        {{-- LAPORAN PATROLI --}}
+                        @if ($taskAssignment->patrolLogs->isNotEmpty())
+
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                                <h6 class="fw-bold mb-0">
+                                    <i class="bi bi-shield-check me-2"></i>
+                                    Laporan patroli
+                                </h6>
+
+                                <span class="small text-secondary">
+                                    {{ $taskAssignment->patrolLogs->count() }} laporan
+                                </span>
+                            </div>
+
+                            <div class="table-responsive officer-table-wrapper">
+                                <table class="table officer-table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th style="min-width:140px">Tanggal / Waktu</th>
+                                            <th style="min-width:160px">Lokasi</th>
+                                            <th style="min-width:200px">Hasil pemantauan</th>
+                                            <th style="min-width:220px">Temuan / Catatan</th>
+                                            <th style="min-width:100px">Foto</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        @foreach ($taskAssignment->patrolLogs as $patrolLog)
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-semibold small">
+                                                        {{ $patrolLog->patrol_date?->format('d M Y') ?? '-' }}
+                                                    </div>
+                                                    <div class="small text-secondary">
+                                                        {{ substr((string) $patrolLog->started_at, 0, 5) }}
+                                                        –
+                                                        {{ $patrolLog->ended_at ? substr((string) $patrolLog->ended_at, 0, 5) : '—' }}
+                                                    </div>
+                                                </td>
+
+                                                <td class="small">
+                                                    {{ $patrolLog->location }}
+                                                </td>
+
+                                                <td class="small">
+                                                    {{ $patrolLog->monitoring_result }}
+                                                </td>
+
+                                                <td class="small text-secondary">
+                                                    {{ $patrolLog->findings ?: '—' }}
+
+                                                    @if ($patrolLog->notes)
+                                                        <div class="mt-1">
+                                                            {{ $patrolLog->notes }}
+                                                        </div>
+                                                    @endif
+                                                </td>
+
+                                                <td>
+                                                    <div class="d-flex flex-wrap gap-1">
+                                                        @foreach ($patrolLog->images as $patrolImage)
+                                                            <a href="{{ Storage::disk('public')->url($patrolImage->file_path) }}"
+                                                                target="_blank"
+                                                                rel="noopener noreferrer">
+
+                                                                <img src="{{ Storage::disk('public')->url($patrolImage->file_path) }}"
+                                                                    alt="Foto patroli"
+                                                                    class="officer-patrol-image">
+                                                            </a>
+                                                        @endforeach
+
+                                                        @if ($patrolLog->images->isEmpty())
+                                                            <span class="small text-secondary">—</span>
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        @endif
+
+                    </div>
+                </div>
+
+            @empty
+
+                <div class="officer-empty-state">
+                    <i class="bi bi-clipboard-x"></i>
+                    <span>Belum ada penugasan maupun data progres petugas.</span>
+                </div>
+
+            @endforelse
+
+        </div>
+    </div>
 
     <div class="small text-secondary mt-4">
         <i class="bi bi-shield-lock me-1"></i>
@@ -1579,6 +1869,145 @@
         border-color: #020d32;
         color: #fff;
     }
+
+    /* LOG PROGRES OFFICER */
+    .officer-log-card {
+        border: 1px solid #e8edf5 !important;
+        overflow: hidden;
+    }
+
+    .officer-assignment-box {
+        border: 1px solid #e5eaf2;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fff;
+    }
+
+    .officer-assignment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 18px 20px;
+        background: #f8faff;
+        border-bottom: 1px solid #e8edf5;
+    }
+
+    .officer-table-wrapper {
+        border: 1px solid #e5eaf2;
+        border-radius: 10px;
+        overflow-x: auto;
+    }
+
+    .officer-table {
+        min-width: 700px;
+        font-size: 13px;
+    }
+
+    .officer-table thead th {
+        background: #f5f7fb;
+        color: #475569;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 13px 14px;
+        border-bottom: 1px solid #e5eaf2;
+        white-space: nowrap;
+    }
+
+    .officer-table tbody td {
+        padding: 13px 14px;
+        border-color: #edf0f5;
+        vertical-align: middle;
+        color: #334155;
+    }
+
+    .officer-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .officer-table tbody tr:hover {
+        background: #fafcff;
+    }
+
+    .officer-user-avatar {
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #edf2ff;
+        color: #263f78;
+        font-size: 15px;
+    }
+
+    .officer-document-link {
+        display: block;
+        height: 100%;
+        border: 1px solid #e5eaf2;
+        border-radius: 10px;
+        overflow: hidden;
+        color: inherit;
+        text-decoration: none;
+        transition: .2s ease;
+    }
+
+    .officer-document-link:hover {
+        border-color: #aab9d8;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, .08);
+    }
+
+    .officer-document-image {
+        width: 100%;
+        height: 130px;
+        object-fit: cover;
+        display: block;
+        background: #f1f5f9;
+    }
+
+    .officer-document-info {
+        padding: 10px 11px;
+    }
+
+    .officer-patrol-image {
+        width: 52px;
+        height: 48px;
+        object-fit: cover;
+        border-radius: 7px;
+        border: 1px solid #e5eaf2;
+    }
+
+    .officer-empty-state {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 8px;
+        padding: 28px 16px;
+        border: 1px dashed #d7deea;
+        border-radius: 10px;
+        color: #94a3b8;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .officer-empty-state i {
+        font-size: 25px;
+    }
+
+    @media (max-width: 576px) {
+        .officer-assignment-header {
+            padding: 15px;
+        }
+
+        .officer-log-card .card-body {
+            padding: 18px !important;
+        }
+    }
+
 </style>
 @endpush
 
