@@ -3,7 +3,7 @@
 ### Citizen-Based Urban Safety & Infrastructure Monitoring System
 
 <p align="center">
-  <img src="images/laporbah-logo.png" alt="LAPOR BAH! Logo" width="180">
+  <img src="public/images/laporbah-logo.png" alt="LAPOR BAH! Logo" width="180">
 </p>
 
 <p align="center">
