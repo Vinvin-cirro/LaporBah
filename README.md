@@ -2,18 +2,28 @@
 
 ### Citizen-Based Urban Safety & Infrastructure Monitoring System
 
-\<p align="center">
-&#x20; \<img src="images/laporbah-logo.png" alt="LAPOR BAH! Logo" width="180">
-\</p>
+<p align="center">
+  <img src="images/laporbah-logo.png" alt="LAPOR BAH! Logo" width="180">
+</p>
 
-\<p align="center">
-&#x20; \<strong>Untuk Warga Medan.\</strong>\<br>
-&#x20; A Smart City Initiative for Safer Neighborhoods.
-\</p>
+<p align="center">
+  <strong>Untuk Warga Medan.</strong><br>
+  A Smart City Initiative for Safer Neighborhoods.
+</p>
 
-\<p align="center">   ![Laravel]\([https://img.shields.io/badge/Laravel-PHP-red?style=for-the-badge&logo=laravel](https://img.shields.io/badge/Laravel-PHP-red?style=for-the-badge\&logo=laravel))   ![MySQL]\([https://img.shields.io/badge/Database-MySQL-blue?style=for-the-badge&logo=mysql](https://img.shields.io/badge/Database-MySQL-blue?style=for-the-badge\&logo=mysql))   ![OpenStreetMap]\([https://img.shields.io/badge/Maps-OpenStreetMap-green?style=for-the-badge&logo=openstreetmap](https://img.shields.io/badge/Maps-OpenStreetMap-green?style=for-the-badge\&logo=openstreetmap))   ![Docker]\([https://img.shields.io/badge/GraphHopper-Docker-blue?style=for-the-badge&logo=docker](https://img.shields.io/badge/GraphHopper-Docker-blue?style=for-the-badge\&logo=docker)) \</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Laravel-PHP-red?style=for-the-badge&logo=laravel" alt="Laravel">
+  <img src="https://img.shields.io/badge/Database-MySQL-blue?style=for-the-badge&logo=mysql" alt="MySQL">
+  <img src="https://img.shields.io/badge/Maps-OpenStreetMap-green?style=for-the-badge&logo=openstreetmap" alt="OpenStreetMap">
+  <img src="https://img.shields.io/badge/GraphHopper-Docker-blue?style=for-the-badge&logo=docker" alt="GraphHopper Docker">
+</p>
 
-\<p align="center">   \<a href="[https://laporbah.biz.id](https://laporbah.biz.id)">🌐 Live Demo\</a> •   \<a href="#-fitur-utama">Features\</a> •   \<a href="#-instalasi">Installation\</a> •   \<a href="#-dokumentasi">Documentation\</a> \</p>
+<p align="center">
+  <a href="https://laporbah.biz.id">🌐 Live Demo</a> •
+  <a href="#-fitur-utama">Features</a> •
+  <a href="#-instalasi">Installation</a> •
+  <a href="#-dokumentasi">Documentation</a>
+</p>
 
 ---
 
@@ -407,6 +417,7 @@ Dokumentasi tambahan mengenai sistem dapat mencakup:
 ## 👩‍💻 Developer
 
 **Developed by Elsya Vindy**
+
 For Pemantauan Kota Cerdas Class in Pradita University
 Team:
 - Jessica Munir
