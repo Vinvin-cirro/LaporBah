@@ -28,6 +28,7 @@ class Report extends Model
         'latitude',
         'longitude',
         'location_name',
+        'kecamatan',    
         'status',
         'area_id',
         'tracking_code',

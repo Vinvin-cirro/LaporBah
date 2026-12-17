@@ -17,14 +17,22 @@ class GovernanceTeamController extends Controller
             ->withCount(['assignments as active_assignments_count' => fn ($q) => $q->whereNull('ended_at')->where('status', '!=', 'completed')])
             ->orderBy('name')->paginate(12);
 
-        return view('governance.teams.index', compact('teams'));
+        $view = request()->routeIs('superadmin.*')
+            ? 'superadmin.teams.index'
+            : 'governance.teams.index';
+
+        return view($view, compact('teams'));
     }
 
     public function create()
     {
         $team = new Team(['is_active' => true]);
         $officers = User::where('role', 'officer')->orderBy('name')->get(['id', 'name', 'email']);
-        return view('governance.teams.form', compact('team', 'officers'));
+        $view = request()->routeIs('superadmin.*')
+            ? 'superadmin.teams.form'
+            : 'governance.teams.form';
+
+        return view($view, compact('team', 'officers'));
     }
 
     public function store(Request $request)
@@ -34,15 +42,24 @@ class GovernanceTeamController extends Controller
             $team = Team::create(collect($data)->except('member_ids')->all());
             $team->members()->sync($data['member_ids']);
         });
-        return redirect()->route('governance.teams.index')->with('success', 'Tim berhasil dibuat.');
+        $route = request()->routeIs('superadmin.*')
+            ? 'superadmin.teams.index'
+            : 'governance.teams.index';
+
+        return redirect()->route($route)
+            ->with('success', 'Tim berhasil dibuat.');
     }
 
     public function edit(Team $team)
     {
         $team->load('members:id');
         $officers = User::where('role', 'officer')->orderBy('name')->get(['id', 'name', 'email']);
-        return view('governance.teams.form', compact('team', 'officers'));
-    }
+        $view = request()->routeIs('superadmin.*')
+            ? 'superadmin.teams.form'
+            : 'governance.teams.form';
+
+        return view($view, compact('team', 'officers'));    
+        }
 
     public function update(Request $request, Team $team)
     {
@@ -51,7 +68,12 @@ class GovernanceTeamController extends Controller
             $team->update(collect($data)->except('member_ids')->all());
             $team->members()->sync($data['member_ids']);
         });
-        return redirect()->route('governance.teams.index')->with('success', 'Data tim berhasil diperbarui.');
+        $route = request()->routeIs('superadmin.*')
+            ? 'superadmin.teams.index'
+            : 'governance.teams.index';
+
+        return redirect()->route($route)
+            ->with('success', 'Data tim berhasil diperbarui.');    
     }
 
     public function toggle(Team $team)

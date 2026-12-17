@@ -59,7 +59,11 @@ class GovernanceReportController extends Controller
             return response()->json($reports);
         }
 
-        return view('governance.reports.index', [
+        $view = request()->routeIs('superadmin.*')
+            ? 'superadmin.reports.index'
+            : 'governance.reports.index';
+
+        return view($view, [
             'reports' => $reports,
             'filters' => $validated,
         ]);
@@ -347,8 +351,12 @@ class GovernanceReportController extends Controller
         };
 
         if (!$request->expectsJson()) {
+            $route = request()->routeIs('superadmin.*')
+                ? 'superadmin.reports.show'
+                : 'governance.reports.show';
+
             return redirect()
-                ->route('governance.reports.show', $report)
+                ->route($route, $report)
                 ->with('success', $message);
         }
 

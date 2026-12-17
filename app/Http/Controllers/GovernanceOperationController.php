@@ -143,7 +143,14 @@ class GovernanceOperationController extends Controller
             ));
         }
 
-        return redirect()->route('governance.reports.show', $assignment->report_id)->with('success', $message);
+        $route = request()->routeIs('superadmin.*')
+            ? 'superadmin.reports.show'
+            : 'governance.reports.show';
+
+        return redirect()->route(
+            $route,
+            $assignment->report_id
+        )->with('success', $message);
     }
 
     public function index(Request $request)
@@ -171,7 +178,11 @@ class GovernanceOperationController extends Controller
             ->latest('assigned_at')
             ->paginate(15);
 
-        return view('governance.operations.index', compact(
+        $view = request()->routeIs('superadmin.*')
+            ? 'superadmin.operations.index'
+            : 'governance.operations.index';
+
+        return view($view, compact(
             'assignments',
             'activeAssignmentCount',
             'activeOfficerCount',

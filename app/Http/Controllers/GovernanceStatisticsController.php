@@ -44,7 +44,11 @@ class GovernanceStatisticsController extends Controller
             ]);
         }
 
-        return view('governance.statistics.index', compact(
+        $view = request()->routeIs('superadmin.*')
+            ? 'superadmin.statistics.index'
+            : 'governance.statistics.index';
+
+        return view($view, compact(
             'totalReports',
             'categoryStatistics',
             'statusStatistics',

@@ -607,17 +607,23 @@
                     </a>
 
                     <a
-                        class="nav-link"
-                        href="{{ route('index') }}#securityMap"
+                        class="nav-link {{ request()->routeIs('citizen.security-map') ? 'active' : '' }}"
+                        href="{{ route('citizen.security-map') }}"
                     >
                         Peta Keamanan
                     </a>
 
-                    <a class="nav-link" href="#">
+                    <a
+                        class="nav-link {{ request()->routeIs('citizen.navigation*') ? 'active' : '' }}"
+                        href="{{ route('citizen.navigation') }}"
+                    >
                         Navigasi Aman
                     </a>
 
-                    <a class="nav-link" href="#">
+                    <a
+                        class="nav-link {{ request()->routeIs('citizen.statistics') ? 'active' : '' }}"
+                        href="{{ route('citizen.statistics') }}"
+                    >
                         Statistik
                     </a>
 

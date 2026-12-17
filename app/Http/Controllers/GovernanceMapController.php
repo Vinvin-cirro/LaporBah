@@ -126,7 +126,11 @@ class GovernanceMapController extends Controller
             ->sortByDesc('count')
             ->first();
 
-        return view('governance.map', [
+        $view = request()->routeIs('superadmin.*')
+            ? 'superadmin.map'
+            : 'governance.map';
+
+        return view($view, [
             'reports' => $reports,
             'mapReports' => $visibleReports,
             'clusters' => array_values($clusters),
